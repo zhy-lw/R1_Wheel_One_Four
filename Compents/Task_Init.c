@@ -29,10 +29,10 @@ void Task_Init(void)
     __HAL_UART_ENABLE_IT(&huart4, UART_IT_IDLE);
     HAL_UART_Receive_DMA(&huart4, usart4_dma_buff, sizeof(usart4_dma_buff));
 
-    steeringWheelArray[0].Key_GPIO_Port = GPIOA;
-    steeringWheelArray[0].Key_GPIO_Pin = GPIO_PIN_4;
-    steeringWheelArray[1].Key_GPIO_Port = GPIOA;
-    steeringWheelArray[1].Key_GPIO_Pin = GPIO_PIN_7;
+    steeringWheelArray[0].Key_GPIO_Port = GPIOE;
+    steeringWheelArray[0].Key_GPIO_Pin = GPIO_PIN_11;
+    steeringWheelArray[1].Key_GPIO_Port = GPIOE;
+    steeringWheelArray[1].Key_GPIO_Pin = GPIO_PIN_9;
 
     for(int i = 0; i < 2; i++)
     {
@@ -64,21 +64,21 @@ void Wheel_Task(void *pvParameters)
     Wheel_t *wheel=(Wheel_t *)pvParameters;
     SteeringWheel *swheel = (SteeringWheel *)wheel->user_data;
 
-    swheel->Steering_Vel_PID.Kp = 0.0f;
-    swheel->Steering_Vel_PID.Ki = 0.0f;
+    swheel->Steering_Vel_PID.Kp = 7.0f;
+    swheel->Steering_Vel_PID.Ki = 0.007f;
     swheel->Steering_Vel_PID.Kd = 0.0f;
     swheel->Steering_Vel_PID.limit = 10000.0f;
     swheel->Steering_Vel_PID.output_limit = 9600.0f;
 
-    swheel->Steering_Dir_PID.Kp = 0.0f;
+    swheel->Steering_Dir_PID.Kp = 130.0f;
     swheel->Steering_Dir_PID.Ki = 0.0f;
-    swheel->Steering_Dir_PID.Kd = 0.0f;
+    swheel->Steering_Dir_PID.Kd = 3.0f;
     swheel->Steering_Dir_PID.limit = 10.0f;
     swheel->Steering_Dir_PID.output_limit = 10000.0f;
 
-    swheel->Driver_Vel_PID.Kp = 0.0f;
-    swheel->Driver_Vel_PID.Ki = 0.0f;
-    swheel->Driver_Vel_PID.Kd = 0.0f;
+    swheel->Driver_Vel_PID.Kp = 0.25f;
+    swheel->Driver_Vel_PID.Ki = 0.005f;
+    swheel->Driver_Vel_PID.Kd = 2.0f;
     swheel->Driver_Vel_PID.limit = 50000.0f;
     swheel->Driver_Vel_PID.output_limit = 45.0f;
 
@@ -107,9 +107,9 @@ void Can_Send(void *pvParameters)
 {
 		TickType_t last_wake_time = xTaskGetTickCount();
 		
-		steeringWheelArray[0].DriveMotor.hcan = &hcan2;
+		steeringWheelArray[0].DriveMotor.hcan = &hcan1;
 		steeringWheelArray[0].DriveMotor.motor_id = 0x01;
-		steeringWheelArray[1].DriveMotor.hcan = &hcan2;
+		steeringWheelArray[1].DriveMotor.hcan = &hcan1;
 		steeringWheelArray[1].DriveMotor.motor_id = 0x04;
 	
 		for(;;)
@@ -122,7 +122,7 @@ void Can_Send(void *pvParameters)
 			motorCurrentBuf[0] = steeringWheelArray[0].Steering_Vel_PID.pid_out;
 			motorCurrentBuf[3] = steeringWheelArray[1].Steering_Vel_PID.pid_out;
 
-			MotorSend(&hcan2, 0x200, motorCurrentBuf);
+			MotorSend(&hcan1, 0x200, motorCurrentBuf);
 			
 			driveCurrentBuf[0] = steeringWheelArray[0].Driver_Vel_PID.pid_out;
 			driveCurrentBuf[1] = steeringWheelArray[1].Driver_Vel_PID.pid_out;
@@ -155,16 +155,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
 	uint8_t Recv[8] = {0};
 	uint32_t ID = CAN_Receive_DataFrame(hcan, Recv);
-	
-}
-
-void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
-{
-	uint8_t Recv[8] = {0};
-	uint32_t ID = CAN_Receive_DataFrame(hcan, Recv);
 	VESC_ReceiveHandler(&steeringWheelArray[0].DriveMotor, hcan, ID, Recv);
 	VESC_ReceiveHandler(&steeringWheelArray[1].DriveMotor, hcan, ID, Recv);
-  if (hcan->Instance == CAN2)
+	if (hcan->Instance == CAN1)
   {
     if (ID == 0x201)
     {
@@ -175,4 +168,11 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
       M2006_Receive(&steeringWheelArray[1].SteeringMotor, Recv);
     }
   }
+}
+
+void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+	uint8_t Recv[8] = {0};
+	uint32_t ID = CAN_Receive_DataFrame(hcan, Recv);
+  
 }

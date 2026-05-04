@@ -117,7 +117,7 @@ void Can_Send(void *pvParameters)
 			steeringWheelArray[0].expectDirection = Pack_Trans.expectDirection[0];
 			steeringWheelArray[1].expectDirection = Pack_Trans.expectDirection[1];
 			steeringWheelArray[0].expextVelocity =  Pack_Trans.expextVelocity[0];
-			steeringWheelArray[1].expextVelocity =  Pack_Trans.expextVelocity[1];
+			steeringWheelArray[1].expextVelocity =  -Pack_Trans.expextVelocity[1];
 			
 			motorCurrentBuf[0] = steeringWheelArray[0].Steering_Vel_PID.pid_out;
 			motorCurrentBuf[3] = steeringWheelArray[1].Steering_Vel_PID.pid_out;
